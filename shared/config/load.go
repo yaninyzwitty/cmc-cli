@@ -3,11 +3,8 @@ package config
 import "github.com/yaninyzwitty/cmc-cli/shared/log"
 
 type loadOptions struct {
-	env            string
-	configDir      string
-	zone           string
-	configFilePath string
-	// useEmbeddedOnly bool
+	env       string
+	configDir string
 }
 
 type loadOption func(*loadOptions)
@@ -27,16 +24,6 @@ func WithConfigDir(configDir string) loadOption {
 	return func(lo *loadOptions) {
 		if configDir != "" {
 			lo.configDir = configDir
-
-		}
-	}
-}
-
-// WithConfigFile sets a specific configuration file path to load.
-func WithConfigFile(configFile string) loadOption {
-	return func(lo *loadOptions) {
-		if configFile != "" {
-			lo.configFilePath = configFile
 		}
 	}
 }

@@ -1,0 +1,16 @@
+app:
+  name: "cmc-cli"
+  env: "production"
+  debug: false
+
+provider:
+  name: "coingecko"
+  base_url: "https://api.coingecko.com/api/v3"
+  timeout_seconds: 5
+
+display:
+  color: false
+  default_fiat: "USD"
+
+logging:
+  level: "info"
