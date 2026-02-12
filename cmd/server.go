@@ -112,10 +112,6 @@ func priceCmd() *cli.Command {
 				Usage:   "fiat currency for price conversion",
 				Sources: cli.EnvVars("PRICE_FIAT"),
 			},
-			&cli.BoolFlag{
-				Name:  "no-color",
-				Usage: "disable colored output",
-			},
 		},
 		Action: func(ctx context.Context, c *cli.Command) error {
 			symbols := c.Args().Slice()
@@ -134,7 +130,10 @@ func priceCmd() *cli.Command {
 			useColor := !c.Bool("no-color") && !c.Root().Bool("no-color") && isTerminal()
 
 			prov := newProvider(c.Root().String("provider"))
-			svc := service.NewPriceService(service.WithProvider(prov))
+			svc, err := service.NewPriceService(prov)
+			if err != nil {
+				return cli.Exit(fmt.Errorf("failed to initialize price service: %w", err), 1)
+			}
 			formatter := display.NewFormatter(
 				display.WithWriter(os.Stdout),
 				display.WithColor(useColor),

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 
 	"github.com/yaninyzwitty/cmc-cli/shared/provider"
 )
@@ -10,28 +11,25 @@ type PriceService struct {
 	provider provider.Provider
 }
 
-type serviceOption func(*PriceService)
+var ErrNilProvider = errors.New("PriceService: nil provider")
 
-func WithProvider(p provider.Provider) serviceOption {
-	return func(s *PriceService) {
-		if p != nil {
-			s.provider = p
-		}
+func NewPriceService(p provider.Provider) (*PriceService, error) {
+	if p == nil {
+		return nil, ErrNilProvider
 	}
-}
-
-func NewPriceService(opts ...serviceOption) *PriceService {
-	s := &PriceService{}
-	for _, opt := range opts {
-		opt(s)
-	}
-	return s
+	return &PriceService{provider: p}, nil
 }
 
 func (s *PriceService) GetPrices(ctx context.Context, symbols []string, currency string) ([]provider.PriceData, error) {
+	if s == nil || s.provider == nil {
+		return nil, ErrNilProvider
+	}
 	return s.provider.GetPrices(ctx, symbols, currency)
 }
 
 func (s *PriceService) ProviderName() string {
+	if s == nil || s.provider == nil {
+		return "unknown"
+	}
 	return s.provider.Name()
 }

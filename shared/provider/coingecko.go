@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -64,10 +65,20 @@ type coinGeckoResponse struct {
 
 func (c *coingeckoProvider) GetPrices(ctx context.Context, symbols []string, currency string) ([]PriceData, error) {
 	ids := c.resolveIDs(symbols)
-	url := fmt.Sprintf("%s/coins/markets?vs_currency=%s&ids=%s&sparkline=true&price_change_percentage=24h",
-		c.baseURL, strings.ToLower(currency), strings.Join(ids, ","))
+	endpoint, err := url.Parse(c.baseURL)
+	if err != nil {
+		return nil, fmt.Errorf("parsing base url: %w", err)
+	}
+	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/coins/markets"
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	query := endpoint.Query()
+	query.Set("vs_currency", strings.ToLower(currency))
+	query.Set("ids", strings.Join(ids, ","))
+	query.Set("sparkline", "true")
+	query.Set("price_change_percentage", "24h")
+	endpoint.RawQuery = query.Encode()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating request: %w", err)
 	}

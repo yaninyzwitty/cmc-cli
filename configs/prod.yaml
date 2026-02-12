@@ -7,7 +7,11 @@ provider:
   name: "coingecko"
   base_url: "https://api.coingecko.com/api/v3"
   timeout_seconds: 5
-
+  api_key_env: "COINGECKO_API_KEY"  # Reference to environment variable
+  rate_limit_calls_per_minute: 30
+  rate_limit_monthly_cap: 10000
+  retry_max_attempts: 3
+  retry_backoff_seconds: 2
 display:
   color: false
   default_fiat: "USD"

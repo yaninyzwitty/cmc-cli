@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"os"
 	"strings"
 	"text/tabwriter"
 
@@ -50,6 +51,7 @@ func WithMaxLineWidth(width int) formatterOption {
 
 func NewFormatter(opts ...formatterOption) *Formatter {
 	f := &Formatter{
+		writer:       os.Stdout,
 		useColor:     true,
 		maxLineWidth: 80,
 	}
@@ -94,17 +96,14 @@ func (f *Formatter) displayTable(prices []provider.PriceData) error {
 	fmt.Fprintln(tw, strings.Repeat("─", f.maxLineWidth))
 
 	for _, p := range prices {
-		sparkline := f.sparkline(p.Sparkline, 12)
-		change := f.formatChange(p.PriceChangePct)
-		price := fmt.Sprintf("%s %s", f.formatPrice(p.CurrentPrice), p.Currency)
-
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n",
+		fmt.Fprintf(tw, "%s\t%s\t%s %s\t%s\t%s\t%s\n",
 			f.colorize(p.Symbol, colorBold),
 			f.truncate(p.Name, 12),
-			price,
-			change,
+			f.formatPrice(p.CurrentPrice),
+			p.Currency,
+			f.formatChange(p.PriceChangePct),
 			f.formatMarketCap(p.MarketCap),
-			sparkline,
+			f.sparkline(p.Sparkline, 12),
 		)
 	}
 
@@ -125,15 +124,24 @@ func (f *Formatter) formatPrice(price float64) string {
 }
 
 func (f *Formatter) formatWithCommas(n float64, decimals int) string {
-	parts := strings.Split(fmt.Sprintf(fmt.Sprintf("%%.%df", decimals), n), ".")
+	prefix := ""
+	if n < 0 {
+		prefix = "-"
+		n = -n
+	}
+
+	format := fmt.Sprintf("%%.%df", decimals)
+	parts := strings.Split(fmt.Sprintf(format, n), ".")
+
 	intPart := parts[0]
 	for i := len(intPart) - 3; i > 0; i -= 3 {
 		intPart = intPart[:i] + "," + intPart[i:]
 	}
+
 	if len(parts) == 2 {
-		return intPart + "." + parts[1]
+		return prefix + intPart + "." + parts[1]
 	}
-	return intPart
+	return prefix + intPart
 }
 
 func (f *Formatter) formatMarketCap(cap float64) string {
@@ -174,11 +182,7 @@ func (f *Formatter) sparkline(prices []float64, maxLen int) string {
 	}
 
 	if maxPrice == minPrice {
-		repeatCount := maxLen
-		if len(prices) < maxLen {
-			repeatCount = len(prices)
-		}
-		return strings.Repeat(string(blocks[3]), repeatCount)
+		return strings.Repeat(string(blocks[3]), min(maxLen, len(prices)))
 	}
 
 	step := 1
@@ -188,19 +192,26 @@ func (f *Formatter) sparkline(prices []float64, maxLen int) string {
 
 	result := make([]rune, 0, maxLen)
 	for i := 0; i < len(prices) && len(result) < maxLen; i += step {
-		p := prices[i]
-		normalized := (p - minPrice) / (maxPrice - minPrice)
+		normalized := (prices[i] - minPrice) / (maxPrice - minPrice)
 		idx := int(normalized * float64(len(blocks)-1))
-		if idx >= len(blocks) {
-			idx = len(blocks) - 1
-		}
 		if idx < 0 {
 			idx = 0
+		}
+		if idx >= len(blocks) {
+			idx = len(blocks) - 1
 		}
 		result = append(result, blocks[idx])
 	}
 
 	return string(result)
+}
+
+func (f *Formatter) truncate(s string, maxLen int) string {
+	runes := []rune(s)
+	if len(runes) <= maxLen {
+		return s
+	}
+	return string(runes[:maxLen-1]) + "…"
 }
 
 func (f *Formatter) colorize(text, color string) string {
@@ -210,9 +221,9 @@ func (f *Formatter) colorize(text, color string) string {
 	return color + text + colorReset
 }
 
-func (f *Formatter) truncate(s string, maxLen int) string {
-	if len(s) <= maxLen {
-		return s
+func min(a, b int) int {
+	if a < b {
+		return a
 	}
-	return s[:maxLen-1] + "…"
+	return b
 }
